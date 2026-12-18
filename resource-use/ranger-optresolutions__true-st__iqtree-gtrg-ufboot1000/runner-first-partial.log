@@ -1,0 +1,81 @@
+core_n08_d0_05_typical/r01: 920 families
+core_n08_d0_05_typical/r01: done
+core_n08_d0_05_typical/r02: 922 families
+core_n08_d0_05_typical/r02: done
+core_n08_d0_15_typical/r01: 921 families
+core_n08_d0_15_typical/r01: done
+core_n08_d0_15_typical/r02: 922 families
+core_n08_d0_15_typical/r02: done
+core_n08_d0_30_typical/r01: 920 families
+core_n08_d0_30_typical/r01: done
+core_n08_d0_30_typical/r02: 923 families
+core_n08_d0_30_typical/r02: done
+core_n16_d0_05_typical/r01: 923 families
+core_n16_d0_05_typical/r01: done
+core_n16_d0_05_typical/r02: 926 families
+core_n16_d0_05_typical/r02: done
+core_n16_d0_15_typical/r01: 922 families
+core_n16_d0_15_typical/r01: done
+core_n16_d0_15_typical/r02: 922 families
+core_n16_d0_15_typical/r02: done
+core_n16_d0_30_typical/r01: 921 families
+core_n16_d0_30_typical/r01: done
+core_n16_d0_30_typical/r02: 920 families
+core_n16_d0_30_typical/r02: done
+core_n32_d0_05_typical/r01: 929 families
+core_n32_d0_05_typical/r01: done
+core_n32_d0_05_typical/r02: 928 families
+core_n32_d0_05_typical/r02: done
+core_n32_d0_15_typical/r01: 929 families
+core_n32_d0_15_typical/r01: done
+core_n32_d0_15_typical/r02: 928 families
+core_n32_d0_15_typical/r02: done
+core_n32_d0_30_typical/r01: 925 families
+core_n32_d0_30_typical/r01: done
+core_n32_d0_30_typical/r02: 922 families
+core_n32_d0_30_typical/r02: done
+core_n64_d0_05_typical/r01: 931 families
+core_n64_d0_05_typical/r01: done
+core_n64_d0_05_typical/r02: 931 families
+core_n64_d0_05_typical/r02: done
+core_n64_d0_15_typical/r01: 927 families
+core_n64_d0_15_typical/r01: done
+core_n64_d0_15_typical/r02: 932 families
+core_n64_d0_15_typical/r02: done
+core_n64_d0_30_typical/r01: 931 families
+core_n64_d0_30_typical/r01: done
+core_n64_d0_30_typical/r02: 937 families
+core_n64_d0_30_typical/r02: done
+ctrl_n16_d0_15/r01: 920 families
+ctrl_n16_d0_15/r01: done
+ctrl_n64_d0_15/r01: 933 families
+ctrl_n64_d0_15/r01: done
+hgt_n16_d0_15_dense/r01: 920 families
+hgt_n16_d0_15_dense/r01: done
+hgt_n16_d0_15_dense/r02: 918 families
+hgt_n16_d0_15_dense/r02: done
+hgt_n16_d0_15_sparse/r01: 922 families
+hgt_n16_d0_15_sparse/r01: done
+hgt_n16_d0_15_sparse/r02: 922 families
+hgt_n16_d0_15_sparse/r02: done
+hgt_n16_d0_15_typical/r01: 921 families
+hgt_n16_d0_15_typical/r01: done
+hgt_n16_d0_15_typical/r02: 924 families
+hgt_n16_d0_15_typical/r02: done
+hgt_n16_d0_30_dense/r01: 922 families
+hgt_n16_d0_30_dense/r01: done
+hgt_n16_d0_30_dense/r02: 919 families
+hgt_n16_d0_30_dense/r02: done
+hgt_n16_d0_30_sparse/r01: 922 families
+hgt_n16_d0_30_sparse/r01: done
+hgt_n16_d0_30_sparse/r02: 922 families
+hgt_n16_d0_30_sparse/r02: done
+hgt_n16_d0_30_typical/r01: 921 families
+hgt_n16_d0_30_typical/r01: done
+hgt_n16_d0_30_typical/r02: 922 families
+hgt_n16_d0_30_typical/r02: done
+hgt_n64_d0_15_dense/r01: 940 families
+hgt_n64_d0_15_dense/r01: done
+hgt_n64_d0_15_dense/r02: 940 families
+hgt_n64_d0_15_dense/r02: done
+hgt_n64_d0_15_sparse/r01: 926 families

@@ -1,0 +1,5 @@
+n_genomes	n_reps	jobs	sum_job_cpu_s	mean_job_cpu_s	mean_job_elapsed_s	max_job_elapsed_s	mean_job_rss_kb	max_job_rss_kb
+8	6	144	14.64	0.101667	0.1061	0.13	21185	22352.0
+16	19	1182	123.54	0.104518	0.1086	0.15	21297	26384.0
+32	6	384	39.11	0.101849	0.1055	0.14	21290	22360.0
+64	19	1184	125.5	0.105997	0.1099	0.15	21261	24684.0

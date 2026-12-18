@@ -1,0 +1,2 @@
+config	jobs	sum_job_user_s	sum_job_sys_s	sum_job_cpu_s	sum_job_elapsed_s	mean_job_elapsed_s	max_job_elapsed_s	mean_job_rss_kb	max_job_rss_kb	mean_job_cpu_s	max_job_cpu_s
+k25-w29-h10-frac100-probes16	2894	276.26	26.53	302.79	314.29	0.1086	0.15	21276	26384.0	0.104627	0.15

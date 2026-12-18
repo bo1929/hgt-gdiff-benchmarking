@@ -1,0 +1,2 @@
+config	scope	workers	n_replicates	directions_per_replicate	sketch_jobs_per_replicate	mean_cpu_s_per_replicate	mean_cpu_h_per_replicate	mean_cpu_min_per_replicate	sum_cpu_h_all_replicates	mean_detect_wall_s_per_replicate	sum_detect_wall_s	total_runner_wall_s
+k25-w29-h10-frac100-probes16	N=64, all 4032 directed pairs per replicate, fresh sketch + detect	256	19	4032	64	689.304211	0.19147339	11.488404	3.637994	3.105263	59.0	68.43

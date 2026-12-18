@@ -17,10 +17,10 @@ This covers only the **final gdiff run**: canonical sketch `k25-w29-h10-frac100`
 - Detect: `--probes 16`, `-l 500`, `-b 3`, `--hdist-th 3`, `--sample-size 1000`, `--chisq 33.00051`, `--tail-prob 1`, `-t 1`, seed 0; core reporting and independent levels on
 - Workers: 128
 
-## Command (canonical)
+## Command
 
 ```bash
-.venv/bin/python run-gdiff-detect.py \
+python run-gdiff-detect.py \
   --pairs both --workers 128 --threads 1 \
   --sketch-dir gdiff-sketch__k25-w29-h10-frac100 \
   --detect-dir results/gdiff-detect__k25-w29-h10-frac100-probes16 \
@@ -48,3 +48,9 @@ Final relaxed gdiff ROC (both sides, positive-full 0.5, negative-zero 0.33):
 - The strict (no threshold relaxation) gdiff ROC for the same configuration is kept at `results/gdiff-roc/k25-w29-h10-frac100-probes16/{metrics,points}.tsv`.
 - Gene calls at 5% FPR: `scripts/gdiff_gene_calls_5fpr.py` and `scripts/gene_tree_error_calls.py` use `p_tail <= 0.024883` and >50% gene bp coverage.
 - Final tables used by the figure: `analysis/`; see `analysis/README.md` and `analysis/ABSENT_GENES.md`.
+
+## Resource timing
+
+- final probes16 detect timings (parsed from replicate `/usr/bin/time -v` logs; detect only, sketches reused): `resource-use/gdiff-detect__k25-w29-h10-frac100-probes16/` (`per-job.tsv`, `summary.tsv`, `summary-by-size.tsv`)
+- all-pairs N=64 timing (fresh sketch + detect, 256 workers): `resource-use/gdiff-allpairs-n64/` (`per-replicate.tsv`, `summary.tsv`); raw outputs/logs removed after timing
+- see `resource-use/README.md`
