@@ -1,0 +1,13 @@
+stage	n_genomes	jobs_or_directions	mean_rss_mb	median_rss_mb	p95_rss_mb	max_rss_mb
+RANGER IQ-TREE gene trees	8	5528	15.5	16.1	16.1	24.1
+RANGER IQ-TREE gene trees	16	17511	23.4	24.1	24.2	48.1
+RANGER IQ-TREE gene trees	32	5562	37.0	36.1	40.1	80.0
+RANGER IQ-TREE gene trees	64	17714	63.8	64.1	72.1	192.1
+RANGER OptResolutions	8	5528	20.2	28.0	28.0	28.0
+RANGER OptResolutions	16	17487	24.5	28.0	28.0	512.0
+RANGER OptResolutions	32	5552	36.0	36.0	40.0	544.0
+RANGER OptResolutions	64	17634	67.0	64.0	78.9	1391.4
+gdiff detect (probes 16)	8	144	20.7	20.1	21.8	21.8
+gdiff detect (probes 16)	16	1182	20.8	20.2	21.8	25.8
+gdiff detect (probes 16)	32	384	20.8	21.4	21.8	21.8
+gdiff detect (probes 16)	64	1184	20.8	20.2	21.8	24.1

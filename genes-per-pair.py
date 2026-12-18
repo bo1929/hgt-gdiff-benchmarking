@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Per-replicate homology table: how many genes of each relation, per tip pair.
 
-    replicates/<CONFIG>/<NN>/genes_per_pair.tsv
+    replicates/<condition>/<rep>/genes_per_pair.tsv
 
 One row per unordered pair of tips (x, y), columns:
     x  y  S  Sx  T  Tx  D  Dx  A_xy  A_yx
 
 S/Sx/T/Tx/D/Dx come from zombi2's homology matrices
-(genomes/homology/homology_fam<F>.tsv): the cell (copy_i, copy_j) names the
-relation between two copies, so a row counts the homologous COPY PAIRS of that
-relation between the two genomes - with one copy per family per genome that is
+(genomes/homology/homology_fam<F>.tsv): the matrix entry (copy_i, copy_j) names
+the relation between two copies, so a row counts the homologous COPY PAIRS of
+that relation between the two genomes - with one copy per family per genome that is
 exactly the gene count. The matrix is symmetric, so these columns are too.
 
 A_xy / A_yx are the only asymmetric ones: genes in x whose family has no copy
@@ -89,12 +89,12 @@ def build_table(gdir: Path) -> tuple[list[str], list[list[str]]]:
             i = index.get(row[0])
             if i is None or i not in keep:
                 continue
-            gx, cells = col_genome[i], row[1:]
+            gx, labels_row = col_genome[i], row[1:]
             for j in keep:
                 gy = col_genome[j]
                 if gx >= gy:
                     continue
-                label = cells[j] if j < len(cells) else ""
+                label = labels_row[j] if j < len(labels_row) else ""
                 if label and label != "-":
                     pairs[(gx, gy)][label] += 1
 
@@ -131,9 +131,19 @@ def write_table(path: Path, header: list[str], rows: list[list[str]]) -> None:
 
 
 def main() -> None:
-    if not REPLICATES.is_dir():
-        raise SystemExit(f"error: no {REPLICATES}")
-    reps = sorted(p for p in REPLICATES.glob("*/*") if (p / "genomes/homology").is_dir())
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--condition", default=None)
+    ap.add_argument("--run-dir", action="append", default=None,
+                    help="one replicate directory (repeatable); overrides --condition")
+    args = ap.parse_args()
+    if args.run_dir:
+        reps = [Path(x) for x in args.run_dir]
+    else:
+        if not REPLICATES.is_dir():
+            raise SystemExit(f"error: no {REPLICATES}")
+        pattern = f"{args.condition}/*" if args.condition else "*/*"
+        reps = sorted(p for p in REPLICATES.glob(pattern) if (p / "genomes/homology").is_dir())
     if not reps:
         raise SystemExit(f"error: no replicate dirs with genomes/homology under {REPLICATES}")
 

@@ -1,261 +1,158 @@
 #!/usr/bin/env python3
-"""Top-p% pairs by T, with every non-S gene copy and its exact coordinates.
+"""Select target/control directions for one HGT v2 replicate.
 
-    replicates/<CONFIG>/<NN>/selected_pairs-top_p.tsv
-    replicates/<CONFIG>/<NN>/selected_gene_details.tsv
+Truth-only selection from genes_per_pair.tsv:
+  target  = pairs with T_total > 0, ranked by T_total (T + Tx) descending;
+            take the top --cap/2 pairs
+  control = pairs with T_total == 0 and S > 0; sampled across d_clock
+            quantiles and disjoint from targets
 
-Pairs are ranked by T (descending, ties broken by x then y) and the top p% kept
-(PCT, or --pct). Both directions are walked: each gene copy whose relation to the
-other genome is not plain S (Sx, T, Tx, D, Dx) gets a row, as does every copy
-whose family is absent over there (A). A copy relating to several copies under
-different labels gets one row per label.
+T_total is T + Tx today; the name leaves room to add Sx later.  There is no
+minimum-T threshold: the target set is simply the strongest T_total pairs,
+capped at --cap directions.
 
-Coordinates: a GFF row names the block it sits in via `copy`; the run's own
-recovery map turns (family, copy) into the gene-tree id the homology tables use,
-so every row resolves to one exact locus.
+Both directions of each selected pair are written.  Small trees (<= 8
+genomes) use --small-cap directions per class.
+
+    python3 select-pairs.py --run-dir runs/n16 --cap 32
 """
-
 from __future__ import annotations
 
 import argparse
-import collections
-import math
-import os
+import random
 import sys
 from pathlib import Path
 
-try:
-    from zombi2.genomes.nucleotide import read_nucleotide_genomes
-    from zombi2.tree import read_newick
-except ImportError:
-    _env = Path.home() / "micromamba/envs/zombi2/bin/python"
-    if _env.is_file() and Path(sys.executable) != _env:
-        os.execv(str(_env), [str(_env), *sys.argv])
-    raise
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from utils import parse_newick, patristic_distances
 
-ROOT = Path(__file__).resolve().parent
-REPLICATES = ROOT / "replicates"
-
-PCT = 10.0
-INCLUDE_S = True
-PAIRS_OUT = "selected_pairs-top_p.tsv"
-DETAILS_OUT = "selected_gene_details.tsv"
-
-CATEGORY_ORDER = {"S": -1, "Sx": 0, "T": 1, "Tx": 2, "D": 3, "Dx": 4, "A": 5}
-DETAIL_COLS = ["pair_rank", "owner", "corresponding", "family", "copy_id", "category",
-               "seqid", "start", "end", "strand", "gene_bp", "n_partners", "partner_copies"]
+DEFAULT_CAP = 32
+SMALL_CAP = 12
 
 
-def gid_order(copy: str) -> int:
-    return int(copy.rsplit("_g", 1)[1])
-
-
-def read_names(gdir: Path) -> dict[str, str]:
-    path = gdir / "names.tsv"
-    if not path.is_file():
-        raise SystemExit(f"error: missing {path}")
-    names: dict[str, str] = {}
+def read_counts(path: Path) -> list[dict]:
+    rows = []
     with open(path) as fh:
         header = fh.readline().rstrip("\n").split("\t")
-        i_node, i_name = header.index("node"), header.index("name")
+        ix, iy = header.index("x"), header.index("y")
+        iT, iTx = header.index("T"), header.index("Tx")
+        iS = header.index("S")
         for line in fh:
             f = line.rstrip("\n").split("\t")
-            if len(f) > max(i_node, i_name):
-                names[f[i_node]] = f[i_name]
-    return names
+            if len(f) <= max(ix, iy, iT, iTx, iS):
+                continue
+            rows.append({"x": f[ix], "y": f[iy], "T": int(f[iT]),
+                         "Tx": int(f[iTx]), "S": int(f[iS])})
+    return rows
 
 
-def read_pairs(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+def load_dclock(run_dir: Path) -> dict[tuple[str, str], float]:
+    path = run_dir / "sequences" / "clock_species_tree_extant.nwk"
     if not path.is_file():
-        raise SystemExit(f"error: {path} missing — run genes-per-pair.py first")
-    with open(path) as fh:
-        header = fh.readline().rstrip("\n").split("\t")
-        rows = [dict(zip(header, line.rstrip("\n").split("\t")))
-                for line in fh if line.strip()]
-    return header, rows
+        print(f"warning: no {path}; d_clock unavailable", file=sys.stderr)
+        return {}
+    return patristic_distances(parse_newick(path.read_text()))
 
 
-def read_fates(path: Path) -> dict[str, str]:
-    fates: dict[str, str] = {}
-    with open(path) as fh:
-        fh.readline()
-        for line in fh:
-            node, fate = line.rstrip("\n").split("\t")[:2]
-            fates[node] = fate
-    return fates
+def qbin(pairs: list[dict], n_bins: int) -> dict[int, list[dict]]:
+    pairs = sorted(pairs, key=lambda r: (r["d_clock"], r["x"], r["y"]))
+    out = {i: [] for i in range(n_bins)}
+    for i, r in enumerate(pairs):
+        out[min(n_bins - 1, i * n_bins // max(1, len(pairs)))].append(r)
+    return out
 
 
-def recovery_map(run: Path):
-    tree, _ = read_newick((run / "species/species_complete.nwk").read_text(),
-                          tip_fates=read_fates(run / "species/species_fates.tsv"))
-    _, _, tip_of, _ = read_nucleotide_genomes(run / "genomes", tree)._recover()
-    return tip_of
+def stratified_controls(pairs: list[dict], n_pairs: int, rng: random.Random) -> list[dict]:
+    if n_pairs >= len(pairs):
+        return list(pairs)
+    n_bins = min(4, max(1, len(pairs)))
+    bins = qbin(pairs, n_bins)
+    chosen: list[dict] = []
+    while len(chosen) < n_pairs:
+        progressed = False
+        for b in range(n_bins):
+            if len(chosen) >= n_pairs:
+                break
+            bucket = [r for r in bins[b] if r not in chosen]
+            if bucket:
+                chosen.append(rng.choice(bucket))
+                progressed = True
+        if not progressed:
+            break
+    return chosen
 
 
-def gene_coords(gdir: Path, extant: dict[str, str], tip_of) -> dict[str, tuple]:
-    """copy label (n<k>_g<id>) -> (seqid, start, end, strand), exact."""
-    coords: dict[str, tuple] = {}
-    unresolved = 0
-    for node in extant:
-        path = gdir / "gff" / f"genome_{node}.gff"
-        with open(path) as fh:
-            for line in fh:
-                if line.startswith("#"):
-                    continue
-                f = line.rstrip("\n").split("\t")
-                if len(f) < 9 or f[2] != "gene":
-                    continue
-                attrs = dict(kv.split("=", 1) for kv in f[8].split(";") if "=" in kv)
-                gid = tip_of.get((int(attrs["family"]), int(attrs["copy"])))
-                if gid is None:
-                    unresolved += 1
-                    continue
-                label = f"{node}_g{gid}"
-                if label in coords:
-                    raise SystemExit(f"error: {label} resolved twice in {gdir.parent.name}")
-                coords[label] = (f[0], int(f[3]), int(f[4]), f[6])
-    if unresolved:
-        raise SystemExit(f"error: {gdir.parent.name}: {unresolved} extant genes "
-                         f"have no recovered copy id")
-    return coords
-
-
-def scan_homology(gdir: Path, partners: dict[str, set[str]]):
-    present: dict[int, dict[str, list[str]]] = {}
-    relations: dict[tuple[str, str], list[tuple[str, str]]] = collections.defaultdict(list)
-
-    families = sorted((gdir / "homology").glob("homology_fam*.tsv"))
-    if not families:
-        raise SystemExit(f"error: no homology_fam*.tsv in {gdir / 'homology'}")
-
-    for path in families:
-        family = int(path.stem.split("fam")[1])
-        with open(path) as fh:
-            header = fh.readline().rstrip("\n").split("\t")[1:]
-            if not header:
-                continue
-            matrix: dict[str, list[str]] = {}
-            for line in fh:
-                f = line.rstrip("\n").split("\t")
-                if f and f[0]:
-                    matrix[f[0]] = f[1:]
-
-        column = {copy: i for i, copy in enumerate(header)}
-        per: dict[str, list[str]] = collections.defaultdict(list)
-        for copy in header:
-            per[copy.split("_")[0]].append(copy)
-        present[family] = per
-
-        for gx, copies_x in per.items():
-            wanted = partners.get(gx)
-            if not wanted:
-                continue
-            for gy in wanted:
-                copies_y = per.get(gy)
-                if not copies_y:
-                    continue
-                cols = [column[cy] for cy in copies_y]
-                for cx in copies_x:
-                    cells = matrix.get(cx)
-                    if not cells:
-                        continue
-                    for cy, j in zip(copies_y, cols):
-                        label = cells[j] if j < len(cells) else ""
-                        if label and label != "-":
-                            relations[(cx, gy)].append((cy, label))
-    return present, relations
-
-
-def make_row(rank, owner, other, family, copy, category, coords, partners) -> list:
-    coord = coords.get(copy)
-    if coord is None:
-        raise SystemExit(f"error: no coordinates for {copy}")
-    seqid, start, end, strand = coord
-    return [rank, owner, other, family, copy, category, seqid, start, end, strand,
-            end - start + 1, len(partners), ";".join(partners)]
+def both_directions(rows: list[dict]) -> list[dict]:
+    out = []
+    for r in rows:
+        out.append({"x": r["x"], "y": r["y"]})
+        out.append({"x": r["y"], "y": r["x"]})
+    return out
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--pct", type=float, default=PCT)
-    ap.add_argument("--config", default=None)
-    ap.add_argument("--base", default=None)
-    ap.add_argument("--no-S", action="store_true",
-                    help="omit S genes from the detail table")
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--run-dir", required=True, type=Path)
+    ap.add_argument("--cap", type=int, default=DEFAULT_CAP,
+                    help="max directions per class (target and control)")
+    ap.add_argument("--small-cap", type=int, default=SMALL_CAP,
+                    help="cap for <=8-genome runs")
+    ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
-    include_s = INCLUDE_S and not args.no_S
-    if not 0 < args.pct <= 100:
-        raise SystemExit("error: --pct must be in (0, 100]")
 
-    include_s = INCLUDE_S and not args.no_S
-    pattern = f"{args.config}/*" if args.config else "*/*"
-    reps = sorted(p for p in REPLICATES.glob(pattern) if (p / "genomes/homology").is_dir())
-    if args.base:
-        reps = [p for p in reps if p.name == args.base]
-    if not reps:
-        raise SystemExit(f"error: no replicate dirs under {REPLICATES}")
+    run = args.run_dir
+    counts_path = run / "genes_per_pair.tsv"
+    if not counts_path.is_file():
+        raise SystemExit(f"missing {counts_path}")
+    rows = read_counts(counts_path)
+    if not rows:
+        raise SystemExit(f"no pairs in {counts_path}")
 
-    for rep in reps:
-        gdir = rep / "genomes"
-        header, rows = read_pairs(rep / "genes_per_pair.tsv")
-        if not rows:
-            print(f"{rep}: empty pair table", file=sys.stderr)
-            continue
+    names_path = run / "genomes" / "names.tsv"
+    n_extant = sum(1 for _ in open(names_path)) - 1 if names_path.is_file() else 0
+    cap = args.small_cap if 0 < n_extant <= 8 else args.cap
 
-        ranked = sorted(rows, key=lambda r: (-int(r["T"]), r["x"], r["y"]))
-        chosen = ranked[:max(1, math.ceil(args.pct / 100 * len(ranked)))]
+    dclk = load_dclock(run)
+    for r in rows:
+        r["d_clock"] = dclk.get((r["x"], r["y"]), dclk.get((r["y"], r["x"]), float("nan")))
+        r["T_total"] = r["T"] + r["Tx"]
 
-        with open(rep / PAIRS_OUT, "w") as fh:
-            fh.write("\t".join(["rank", *header]) + "\n")
-            for i, r in enumerate(chosen, 1):
-                fh.write("\t".join([str(i), *(r[h] for h in header)]) + "\n")
+    # strongest targets first; tie-break by d_clock and names
+    targets = sorted((r for r in rows if r["T_total"] > 0),
+                     key=lambda r: (-r["T_total"], r["d_clock"], r["x"], r["y"]))
+    target_pairs = min(len(targets), cap // 2)
+    chosen_targets = targets[:target_pairs]
 
-        names = read_names(gdir)
-        lineage_of = {v: k for k, v in names.items()}
-        tip_of_tip = {k: v for v, k in lineage_of.items()}
-        partners: dict[str, set[str]] = collections.defaultdict(set)
-        for r in chosen:
-            gx, gy = lineage_of[r["x"]], lineage_of[r["y"]]
-            partners[gx].add(gy)
-            partners[gy].add(gx)
+    target_keys = {tuple(sorted((r["x"], r["y"]))) for r in chosen_targets}
+    controls = [r for r in rows
+                if r["T_total"] == 0 and r["S"] > 0
+                and tuple(sorted((r["x"], r["y"]))) not in target_keys]
+    control_pairs = min(len(controls), cap // 2)
+    chosen_controls = stratified_controls(controls, control_pairs, random.Random(args.seed))
 
-        coords = gene_coords(gdir, names, recovery_map(rep))
-        present, relations = scan_homology(gdir, partners)
+    tdirs = both_directions(chosen_targets)[:cap]
+    cdirs = both_directions(chosen_controls)[:cap]
 
-        out: list[list] = []
-        for rank, r in enumerate(chosen, 1):
-            gx, gy = lineage_of[r["x"]], lineage_of[r["y"]]
-            for owner, other in ((gx, gy), (gy, gx)):
-                owner_tip, other_tip = tip_of_tip[owner], tip_of_tip[other]
-                for family, per in sorted(present.items()):
-                    copies = per.get(owner)
-                    if not copies:
-                        continue
-                    if other not in per:
-                        for cx in sorted(copies, key=gid_order):
-                            out.append(make_row(rank, owner_tip, other_tip, family, cx,
-                                                "A", coords, ()))
-                        continue
-                    for cx in sorted(copies, key=gid_order):
-                        by_label: dict[str, list[str]] = collections.defaultdict(list)
-                        for partner_copy, label in relations.get((cx, other), ()):
-                            by_label[label].append(partner_copy)
-                        for label in sorted(by_label, key=lambda l: CATEGORY_ORDER.get(l, 9)):
-                            if label == "S" and not include_s:
-                                continue
-                            out.append(make_row(rank, owner_tip, other_tip, family, cx,
-                                                label, coords,
-                                                sorted(by_label[label], key=gid_order)))
+    with open(run / "selected_pairs.tsv", "w") as fh:
+        fh.write("x\ty\tT\tTx\tT_total\tS\td_clock\n")
+        for r in tdirs:
+            src = next(s for s in chosen_targets
+                       if (s["x"], s["y"]) == (r["x"], r["y"]) or (s["y"], s["x"]) == (r["x"], r["y"]))
+            fh.write(f"{r['x']}\t{r['y']}\t{src['T']}\t{src['Tx']}\t{src['T_total']}\t{src['S']}\t{src['d_clock']:.6g}\n")
+    with open(run / "control_pairs.tsv", "w") as fh:
+        fh.write("x\ty\tS\td_clock\n")
+        for r in cdirs:
+            src = next(s for s in chosen_controls
+                       if (s["x"], s["y"]) == (r["x"], r["y"]) or (s["y"], s["x"]) == (r["x"], r["y"]))
+            fh.write(f"{r['x']}\t{r['y']}\t{src['S']}\t{src['d_clock']:.6g}\n")
 
-        with open(rep / DETAILS_OUT, "w") as fh:
-            fh.write("\t".join(DETAIL_COLS) + "\n")
-            for row in out:
-                fh.write("\t".join(str(x) for x in row) + "\n")
-
-        by_cat = collections.Counter(r[5] for r in out)
-        print(f"{rep.parent.name}/{rep.name}: {len(chosen)}/{len(rows)} pairs · "
-              f"{len(out)} gene rows · "
-              + " ".join(f"{c}={by_cat[c]}" for c in CATEGORY_ORDER if by_cat[c]), flush=True)
+    with open(run / "selection_summary.tsv", "w") as fh:
+        fh.write("n_extant\tn_pairs\tcap\tn_target_pairs\tn_target_dirs\t"
+                 "n_control_pairs\tn_control_dirs\n")
+        fh.write(f"{n_extant}\t{len(rows)}\t{cap}\t{len(chosen_targets)}\t{len(tdirs)}\t"
+                 f"{len(chosen_controls)}\t{len(cdirs)}\n")
+    print(f"{run}: n={n_extant} targets={len(chosen_targets)} pairs/{len(tdirs)} dirs, "
+          f"controls={len(chosen_controls)} pairs/{len(cdirs)} dirs (cap {cap}, top T_total)")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,3 @@
+method	component	mean_rss_mb	note
+RANGER-DTL	max known RANGER stage	67.0	highest known mean per-job peak RSS across RANGER stages (IQ-TREE 63.8 MB; OptResolutions 67.0 MB); reconciliation RSS not logged
+gdiff	sketch + detect	20.8	mean detect-job peak RSS; per-replicate sketch+detect peak ~28.5 MB

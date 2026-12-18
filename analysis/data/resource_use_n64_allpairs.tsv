@@ -1,0 +1,4 @@
+method	component	cpu_s_mean	cpu_h_mean	segment	note
+RANGER-DTL	gene tree estimation (IQ-TREE)	19576.8	5.438	gene_tree	mean per N=64 replicate; 19 replicates; sum of per-job elapsed
+RANGER-DTL	other stages (OptResolutions + reconciliation)	48432.0	13.453333	other	mean per N=64 replicate; total RANGER 68008.8 s = 18.8913 CPU-h
+gdiff	sketch + detect (all 4032 directed pairs; probes16)	689.3042105263158	0.19147339181286552	gdiff	mean per N=64 replicate over 19 replicates; 256 workers; per-job CPU from /usr/bin/time logs

@@ -1,0 +1,4 @@
+method	component	cpu_per_pair_s	segment	note
+RANGER-DTL	gene tree estimation (IQ-TREE)	4.7795	gene_tree	mean of 19 N=64 replicates; divided by N^2=4096 pairs
+RANGER-DTL	other stages (OptResolutions + reconciliation)	11.8245	other	mean of 19 N=64 replicates; divided by N^2=4096 pairs
+gdiff	sketch + detect	0.2061	gdiff	mean of 19 N=64 replicates; divided by tested selected+control directions

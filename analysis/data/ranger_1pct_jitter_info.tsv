@@ -1,0 +1,2 @@
+seed	threshold_jittered	observed_bp_fpr	observed_bp_tpr	called_genes	called_pos_genes	called_neg_genes	note	roc_auc	roc_tpr_at_1pct
+20261216	1.0000000056617768	0.010000320876958008	0.10526811848587357	15475	2685	12790	Random epsilon (uniform 0..1e-8) added to RANGER score=1.0 genes to break ties; threshold chosen for target bp FPR nearest 1%. Not a deterministic score cutoff.	0.872469918297767	0.10526811848587357
