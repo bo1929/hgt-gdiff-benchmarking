@@ -8,10 +8,11 @@ Final figure: `analysis/figures/Figure3-mid.pdf`.
 
 | Tool / component | Version |
 |---|---|
-| ZOMBI2 simulator | 0.64.2 |
+| ZOMBI2 simulator | [0.64.2](https://github.com/AADavin/ZOMBI2) |
 | IQ-TREE | 3.0.1 |
 | RANGER-DTL / OptRoot / OptResolutions | 2.0 / 2.0 / 1.0 |
 | gdiff-detect | v0.10.0-rc |
+| Python | 3.12.15 (`.venv/bin/python`; dependencies pinned in `requirements.txt`) |
 
 ## What is what
 
@@ -28,7 +29,8 @@ gdiff-hgt-benchmarking/
 ├── bin/gdiff-detect     gdiff binary
 ├── run-gdiff-detect.py  gdiff sketch + detect runner
 ├── run-zombi-synthetic.py, genes-per-pair.py, select-pairs.py, truth.py, utils.py
-└── .venv/               Python environment
+├── requirements.txt     Python dependencies
+└── .venv/               local Python environment (not tracked; install from requirements.txt)
 ```
 
 Key outputs:
@@ -46,7 +48,7 @@ Key outputs:
 
 ## Pipeline
 
-1. **Simulation**: ZOMBI2 0.64.2; 50 replicates in 26 conditions (24 core, 24 HGT, 2 control); 1 Mb genomes, 0.92 coding, 920 genes × 1,000 bp. Target and control genome pairs are selected per replicate.
+1. **Simulation**: [ZOMBI2](https://github.com/AADavin/ZOMBI2) 0.64.2; 50 replicates in 26 conditions (24 core, 24 HGT, 2 control); 1 Mb genomes, 0.92 coding, 920 genes × 1,000 bp. Target and control genome pairs are selected per replicate.
 2. **RANGER-DTL**: IQ-TREE gene trees (GTR+G, UFBoot 1000, seed 1); OptResolutions (B=80, keep=10, timeout 120 s); OptRoot + Ranger-DTL (D=2, T=3, L=1; 64-rooting cap; 10 seeds) + AggregateRanger; projection, truth join, bp aggregation and ROC.
 3. **gdiff**: canonical sketch `k25-w29-h10-frac100`; probes-16 detect (`-l 500 -b 3 --hdist-th 3 --sample-size 1000 --chisq 33.00051 --tail-prob 1 -t 1`, seed 0; core reporting and independent levels on); relaxed coverage thresholds `--pos-full 0.5`, `--neg-zero 0.33`.
 4. **Final analysis**: 5% FPR operating points (RANGER score cutoff 0.6923; gdiff `p_tail <= 0.024883`), 1% FPR with RANGER epsilon tie-break (seed 20261216), recall/F1 by distance/gene-tree error, and resource panels.
@@ -74,6 +76,8 @@ tar xzf replicate-data/metadata.tar.gz
 ```
 
 ## Reproduce the figure
+
+For the Python scripts, use Python 3.12.15 and install dependencies with `pip install -r requirements.txt`.
 
 From the project root:
 
