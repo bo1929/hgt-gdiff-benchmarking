@@ -1,4 +1,5 @@
 # gdiff: Zombi2 benchmarking
+[![DOI](https://zenodo.org/badge/github/1502605834.svg)](https://doi.org/10.5281/zenodo.25422588)
 
 Code, final analysis, and replicate data for comparing **gdiff** and **RANGER-DTL** on a ZOMBI2-simulated horizontal gene transfer (HGT) detection benchmarking.
 
