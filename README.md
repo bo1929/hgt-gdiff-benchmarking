@@ -1,6 +1,6 @@
-# gdiff vs RANGER-DTL HGT benchmark
+# gdiff: Zombi2 benchmarking
 
-Code, final analysis, and replicate data for comparing **gdiff** and **RANGER-DTL** on a ZOMBI2-simulated horizontal gene transfer (HGT) benchmark.
+Code, final analysis, and replicate data for comparing **gdiff** and **RANGER-DTL** on a ZOMBI2-simulated horizontal gene transfer (HGT) detection benchmarking.
 
 Final figure: `analysis/figures/Figure3-mid.pdf`.
 
