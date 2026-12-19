@@ -1,0 +1,12 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Local-only large data
+replicates/
+results/
+archive/
+
+# OS metadata
+.DS_Store
