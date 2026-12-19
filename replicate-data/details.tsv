@@ -1,0 +1,8 @@
+archive	description	top_level_items	files	raw_bytes	compressed_bytes	sha256
+metadata.tar.gz	per-replicate pair selection, species trees/fates, genome names, run metadata/logs	502	752	2550766	633826	9bc8e1ed1390c11b69acebec38524b9a6ce51235c092234094860135f5d0e9d7
+gene-truth_part1.tar.gz	per-replicate gene truth table; 25 replicates (core_n08_d0_05_typical/r01 .. ctrl_n16_d0_15/r01)	25	25	189247730	24379136	00ce3e45f700453fa5b3160d3a4fe4465170fc5517491322cd7ac49d7776b500
+gene-truth_part2.tar.gz	per-replicate gene truth table; 25 replicates (ctrl_n64_d0_15/r01 .. hgt_n64_d0_30_typical/r02)	25	25	234879616	29849351	4133fc3a6759f09b772bcbed09bbc227e0a8fa21e3a073b5c92b5cc105241c00
+gene-trees.tar.gz	IQ-TREE gene trees (trees/fam*.nwk), all 50 replicates	50	46311	67771903	27579428	a037310f9b4febe8eeaaccbc7f4274bc0be2463c491ed59877e6969ee4411701
+gene-tree-maps.tar.gz	gene-tree copy recovery map, manifest, tree-status and params	200	200	69967234	22265044	bea466b0f03bbbca6d57af43ff93e3ffe676a22de8478583a620793c5419b12a
+optresolutions-resolutions.tar.gz	OptResolutions resolution trees, all 50 replicates	50	46175	112102795	11082431	b93030703afa5780eb51511f6f5fd7d17d73e5eea7cdbee14ae5a59f9638a153
+gdiff-detect-probes16.tar.gz	final probes16 gdiff detect TSV calls (+params.json), all 50 replicates	2944	2944	239960037	28941669	712af86759072b90bf5530269f64472605a9afd5b2d242acfacb01c7c2f9e319
